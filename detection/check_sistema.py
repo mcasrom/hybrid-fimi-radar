@@ -97,6 +97,15 @@ def chequea():
     con.row_factory = sqlite3.Row
     issues = []
     ok = []
+    tablas = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    faltan = sorted({"events", "clusters", "event_temas"} - tablas)
+    if faltan:
+        con.close()
+        return {"generado": now.isoformat(), "nivel": "bad", "checks": [],
+                "issues": [{"check": "base_datos", "nivel": "bad",
+                            "msg": f"data/radar.db no contiene las tablas {', '.join(faltan)}. "
+                                   "Restaurar el backup principal; no es una BD FIMI válida."}],
+                "temas_activos": activos}
 
     # 1) frescura de captura
     try:

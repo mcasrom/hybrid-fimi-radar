@@ -31,7 +31,13 @@ CREATE INDEX IF NOT EXISTS idx_susc_destino ON suscripciones(canal, destino);
 def init(conn: sqlite3.Connection = None) -> sqlite3.Connection:
     """Garantiza que la tabla existe y devuelve la conexión."""
     if conn is None:
+        if not DB.exists():
+            raise RuntimeError(f"no existe {DB}; restaurar el backup principal antes de inicializar suscripciones")
         conn = sqlite3.connect(DB)
+        tablas = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "clusters" not in tablas:
+            conn.close()
+            raise RuntimeError(f"{DB} no es una BD FIMI válida (falta clusters); no crear una BD vacía encima")
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA_SUSCRIPCIONES)
     # Migración suave: añadir columna proyecto si falta (BDs viejas)
