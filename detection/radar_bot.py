@@ -33,6 +33,19 @@ TOPICS = [
     ("infraestructuras_espana", "Infraestructuras", "/observatorio/infraestructuras/"),
 ]
 TOPIC = {k: (label, path) for k, label, path in TOPICS}
+BLOG = "https://analisis.pruebapublica.com/"
+CHANNEL = "https://t.me/observatorio_amp"
+
+
+def menu_keyboard():
+    return {"inline_keyboard": [
+        [{"text": "📄 Último análisis", "url": BLOG},
+         {"text": "📚 Archivo", "url": BLOG + "archivo/"}],
+        [{"text": "📡 Canal", "url": CHANNEL},
+         {"text": "📊 Observatorio", "url": BASE}],
+        [{"text": "⚙️ Elegir temas", "callback_data": "menu:temas"},
+         {"text": "❓ Ayuda", "callback_data": "menu:ayuda"}],
+    ]}
 
 
 def load_env(filepath: Path):
@@ -189,6 +202,13 @@ def main():
                 data = cb.get("data", "")
                 cur = sel.get(chat, set())
                 m_id = cb["message"]["message_id"]
+                if data == "menu:temas":
+                    sel[chat] = set(subs(chat))
+                    edit(chat, m_id, f"Selección: <b>{e(', '.join(TOPIC[t][0] for t in sorted(sel[chat])) or 'ninguno')}</b>\nMarca los temas y pulsa ✅ Confirmar:", keyboard(sel[chat]))
+                    continue
+                if data == "menu:ayuda":
+                    edit(chat, m_id, "📡 <b>Observatorio de amplificación</b>\nUsa /temas para elegir avisos, /hoy para ver lo último, /blog para abrir el blog y /canal para seguir el canal.")
+                    continue
                 if data.startswith("tema:"):
                     key = data.split(":", 1)[1]
                     if key in TOPIC:
@@ -216,13 +236,14 @@ def main():
                 continue
             txt = (msg.get("text") or "").strip()
             low = txt.lower()
-            if low.startswith("/start") or low.startswith("/help"):
+            if low.startswith("/start") or low.startswith("/help") or low.startswith("/menu"):
                 send(chat,
-                     "📡 <b>Observatorio de lo publicado</b>\n"
-                     "Registro de publicaciones sobre cuatro temas. No detecta campañas ni atribuye intenciones.\n\n"
-                     "/temas — elegir temas\n/mis — tus temas\n/hoy — últimas publicaciones\n"
-                     "/evidencia — estado documental\n/fuentes — fuentes y método\n"
-                     "/sugerir TEXTO — proponer una corrección\n/baja — darte de baja")
+                     "📡 <b>Observatorio de amplificación</b>\n"
+                     "Canal compartido con el blog de Análisis. Aquí tienes el archivo, el método y las señales del observatorio.\n\n"
+                     "El bot no gestiona la membresía del canal: para seguirlo, usa el botón 📡 Canal.\n"
+                     "Los temas y avisos del bot son independientes del canal.\n\n"
+                     "Atajos: /temas · /hoy · /blog · /canal · /baja",
+                     reply_markup=menu_keyboard())
             elif low.startswith("/temas") or low.startswith("/radar"):
                 sel[chat] = set(subs(chat))
                 send(chat, f"Selección: <b>{e(', '.join(TOPIC[t][0] for t in sorted(sel[chat])) or 'ninguno')}</b>\nMarca los temas y pulsa ✅ Confirmar:", keyboard(sel[chat]))
@@ -231,6 +252,10 @@ def main():
                 send(chat, "Tus temas: " + (", ".join(TOPIC[t][0] for t in mine) if mine else "ninguno (usa /temas)"))
             elif low.startswith("/hoy"):
                 send(chat, hoy_text(chat))
+            elif low.startswith("/blog"):
+                send(chat, f"📚 Blog de Análisis: {BLOG}")
+            elif low.startswith("/canal"):
+                send(chat, f"📡 Canal del Observatorio: {CHANNEL}\n\nSe sigue desde Telegram; el bot no gestiona la membresía.")
             elif low.startswith("/evidencia"):
                 send(chat, f"🔎 Evidencia y vacíos: {BASE}/observatorio/evidencia/")
             elif low.startswith("/fuentes"):
