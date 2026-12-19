@@ -154,7 +154,9 @@ UA_BOT = re.compile(
     r"cf-?bot|claudebot|perplexity|amazonbot|applebot-extended|"
     r"img2txt|getprox|virus|scan|masscan|zgrab|nmap|sqlmap|nikto|"
     r"skywatch|unifiedpaths|nuxtfyi|lightpanda|hunter/|undici|"
-    r"rootevidence|wordpress/|opengraph\.io|flipboard",
+    r"rootevidence|wordpress/|opengraph\.io|flipboard|"
+    r"googleassociationservice|svix-webhooks|littlefedi|profile link verification|"
+    r"googleagent|fasthttp",
     re.I,
 )
 
@@ -387,6 +389,9 @@ def clasificar(ip, ruta, status, ua):
     if es_api(ruta):
         return "API", scan, prof
     if es_cachebuster(ruta):
+        return "BOT", scan, prof
+    ua_clean = (ua or "").strip()
+    if not ua_clean or ua_clean in ("-", "Mozilla/5.0", "android"):
         return "BOT", scan, prof
     if UA_IA.search(ua or ""):
         return "ASISTENTE_IA", scan, prof
